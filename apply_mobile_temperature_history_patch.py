@@ -51,9 +51,44 @@ needle="    if(typeof window"
 extra=mobile[mobile.index(needle):]
 if "cdc-mobile-temp-history" in s:raise SystemExit("Phone history already patched")
 s=s[:newline+1]+extra+s[newline+1:]
+# Fridge 3's display reports whole degrees. Give history a whole-degree
+# administrative view, clearly labelled, while preserving the original reading
+# and the original compliance classification. Other appliances are untouched.
+helper = r'''
+function cdcFridge3HistoryTruncated(r){
+  return r && String(r.appId)==="ap_hist_fridge_3" &&
+    tempRecordHasValue(r) && !Number.isInteger(Number(r.value));
+}
+function cdcHistoryTemperature(r){
+  if(cdcFridge3HistoryTruncated(r))return Math.trunc(Number(r.value)).toFixed(1)+"°C";
+  return tempReadingDisplay(r);
+}
+function cdcHistoryTemperatureNote(r){
+  return cdcFridge3HistoryTruncated(r)?"Truncated display · original entry "+tempReadingDisplay(r):"";
+}
+'''
+# Keep helper outside tempHistory so both desktop and mobile paths share it.
+s=s[:start]+helper+s[start:]
+mobile_target='top.append(el("span",{class:"tag "+cls},tempReadingDisplay(r)));'
+mobile_replacement='top.append(el("span",{class:"tag "+cls},cdcHistoryTemperature(r)));'
+if s.count(mobile_target)!=1:raise SystemExit("Phone history reading marker changed")
+s=s.replace(mobile_target,mobile_replacement,1)
+mobile_note='        card.append(top);'
+if s.count(mobile_note)!=1:raise SystemExit("Phone history note marker changed")
+s=s.replace(mobile_note,mobile_note+'\n        if(cdcFridge3HistoryTruncated(r))card.append(el("div",{class:"muted",style:"font-size:12px;margin-top:4px"},cdcHistoryTemperatureNote(r)));',1)
+desktop_target='{key:"reading",label:"Reading / status",render:r=>'
+desktop_pos=s.find(desktop_target,start)
+if desktop_pos<0:raise SystemExit("Desktop history reading marker changed")
+desktop_end=s.find('\n',desktop_pos)
+line=s[desktop_pos:desktop_end]
+old='esc(tempReadingDisplay(r))'
+if line.count(old)!=1:raise SystemExit("Desktop history reading format changed")
+line=line.replace(old,'esc(cdcHistoryTemperature(r)+(cdcFridge3HistoryTruncated(r)?" · "+cdcHistoryTemperatureNote(r):""))')
+s=s[:desktop_pos]+line+s[desktop_end:]
+
 p.write_text(s,encoding="utf-8")
 html=index.read_text(encoding="utf-8")
 old='main_app.js?v=20261020-kitchen-stock1'
 if html.count(old)!=1:raise SystemExit("Expected Stock patch cache marker missing")
-index.write_text(html.replace(old,"main_app.js?v=20261020-stock-mobile1",1),encoding="utf-8")
+index.write_text(html.replace(old,"main_app.js?v=20261226-fridge3-history1",1),encoding="utf-8")
 print("PASS: compact phone temperatures display measurement, equipment status and notes without editing data")
