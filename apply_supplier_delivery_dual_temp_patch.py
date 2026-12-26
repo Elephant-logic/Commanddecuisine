@@ -153,5 +153,5 @@ main.write_text(s,encoding="utf-8")
 html=index.read_text(encoding="utf-8")
 old='main_app.js?v=20261020-stock-mobile-repairs1'
 if html.count(old)!=1:raise SystemExit("Expected production main app version absent")
-index.write_text(html.replace(old,'main_app.js?v=20261020-dual-delivery-temp1',1),encoding="utf-8")
+index.write_text(html.replace(old,'main_app.js?v=20261226-fridge3-history1',1),encoding="utf-8")
 print("PASS: chilled/frozen deliveries and shared supplier picker installed")

@@ -90,5 +90,5 @@ p.write_text(s,encoding="utf-8")
 html=index.read_text(encoding="utf-8")
 old='main_app.js?v=20261020-kitchen-stock1'
 if html.count(old)!=1:raise SystemExit("Expected Stock patch cache marker missing")
-index.write_text(html.replace(old,"main_app.js?v=20261226-fridge3-history1",1),encoding="utf-8")
+index.write_text(html.replace(old,"main_app.js?v=20261020-stock-mobile1",1),encoding="utf-8")
 print("PASS: compact phone temperatures display measurement, equipment status and notes without editing data")
